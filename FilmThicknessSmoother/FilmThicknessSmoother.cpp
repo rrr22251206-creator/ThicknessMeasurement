@@ -1,8 +1,9 @@
-﻿#include <iostream>
+#include <iostream>
 #include <vector>
 #include <cmath>
 #include <fstream>
 #include <sstream>
+#include <string>
 #include <iomanip>
 #include <algorithm>
 
@@ -16,6 +17,7 @@ struct Point3D {
 class SurfaceSmoother {
 private:
     std::vector<Point3D> rawData;
+    std::vector<Point3D> cleanedData;
     std::vector<Point3D> smoothedData;
 
 public:
@@ -29,14 +31,50 @@ public:
             return false;
         }
 
-        double val;
+        rawData.clear();
+        cleanedData.clear();
+        smoothedData.clear();
+
+        // 兼容 Windows 记事本 / PowerShell 默认保存的 UTF-8 BOM (EF BB BF)
+        if (file.peek() == 0xEF) {
+            char bom[3] = {};
+            file.read(bom, 3);
+            if (!(static_cast<unsigned char>(bom[0]) == 0xEF &&
+                  static_cast<unsigned char>(bom[1]) == 0xBB &&
+                  static_cast<unsigned char>(bom[2]) == 0xBF)) {
+                file.clear();
+                file.seekg(0);
+            }
+        }
+
+        std::string token;
         std::vector<double> buffer;
-        while (file >> val) {
+        while (file >> token) {
+            std::size_t pos = 0;
+            double val = 0.0;
+            try {
+                val = std::stod(token, &pos);
+            }
+            catch (...) {
+                std::cerr << "Error: invalid non-numeric token '" << token
+                    << "' in " << filename << std::endl;
+                return false;
+            }
+            if (pos != token.size() || !std::isfinite(val)) {
+                std::cerr << "Error: invalid numeric token '" << token
+                    << "' in " << filename << std::endl;
+                return false;
+            }
+
             buffer.push_back(val);
             if (buffer.size() == 3) {
                 rawData.push_back({ buffer[0], buffer[1], buffer[2] });
                 buffer.clear();
             }
+        }
+        if (file.bad()) {
+            std::cerr << "Error: I/O failure while reading " << filename << std::endl;
+            return false;
         }
         if (!buffer.empty()) {
             std::cerr << "Error: trailing numbers are not a complete XYZ point in "
@@ -47,6 +85,9 @@ public:
             std::cerr << "Error: no points in " << filename << std::endl;
             return false;
         }
+
+        cleanedData = rawData;
+        smoothedData = rawData;
         std::cout << "Loaded " << rawData.size() << " points." << std::endl;
         return true;
     }
@@ -57,18 +98,21 @@ public:
     void applyGaussianSmoothing(double sigma) {
         if (rawData.empty()) return;
 
-        smoothedData = rawData; // 复制坐标，Z值将被更新
+        const std::vector<Point3D>& source =
+            (cleanedData.size() == rawData.size()) ? cleanedData : rawData;
+
+        smoothedData = source; // 基于去离群点后的数据平滑，保留 rawData 中的原始测量值
         double searchRadius = 3.0 * sigma;
         double sigmaSq2 = 2.0 * sigma * sigma;
 
-        for (size_t i = 0; i < rawData.size(); ++i) {
+        for (size_t i = 0; i < source.size(); ++i) {
             double sumWeightedZ = 0.0;
             double sumWeight = 0.0;
 
             // 遍历所有点寻找邻居
-            for (size_t j = 0; j < rawData.size(); ++j) {
-                double dx = rawData[i].x - rawData[j].x;
-                double dy = rawData[i].y - rawData[j].y;
+            for (size_t j = 0; j < source.size(); ++j) {
+                double dx = source[i].x - source[j].x;
+                double dy = source[i].y - source[j].y;
                 double distSq = dx * dx + dy * dy;
 
                 // 如果在搜索半径内
@@ -76,7 +120,7 @@ public:
                     // 计算高斯权重
                     double weight = std::exp(-distSq / sigmaSq2);
 
-                    sumWeightedZ += rawData[j].z * weight;
+                    sumWeightedZ += source[j].z * weight;
                     sumWeight += weight;
                 }
             }
@@ -107,40 +151,44 @@ public:
         std::cout << "Data saved to " << filename << std::endl;
     }
 
-    // 邻域平均偏差超过 threshold 时，把该点 Z 拉回邻域平均。
-    // 半径按当前数据的 X 间距（约 20）覆盖一圈邻居。
-    void removeOutliers(double threshold = 1.0) {
-        if (rawData.size() < 3)
+    // 邻域平均偏差超过 threshold 时，把该点 Z 拉回邻域平均（写入 cleanedData，不篡改 rawData）。
+    // 默认半径 25.0 按当前数据的 X 间距（约 20）覆盖一圈邻居。
+    void removeOutliers(double threshold = 1.0, double radius = 25.0) {
+        if (rawData.size() < 3) {
+            cleanedData = rawData;
             return;
+        }
 
-        const double radius = 25.0;
+        const std::vector<Point3D>& source =
+            (cleanedData.size() == rawData.size()) ? cleanedData : rawData;
+
         const double radius_sq = radius * radius;
-        std::vector<Point3D> cleaned = rawData;
+        std::vector<Point3D> nextCleaned = source;
         int pulled = 0;
 
-        for (size_t i = 0; i < rawData.size(); ++i) {
+        for (size_t i = 0; i < source.size(); ++i) {
             double sum_z = 0.0;
             int count = 0;
-            for (size_t j = 0; j < rawData.size(); ++j) {
+            for (size_t j = 0; j < source.size(); ++j) {
                 if (i == j)
                     continue;
-                double dx = rawData[i].x - rawData[j].x;
-                double dy = rawData[i].y - rawData[j].y;
+                double dx = source[i].x - source[j].x;
+                double dy = source[i].y - source[j].y;
                 if (dx * dx + dy * dy <= radius_sq) {
-                    sum_z += rawData[j].z;
+                    sum_z += source[j].z;
                     ++count;
                 }
             }
             if (count == 0)
                 continue;
             double mean_z = sum_z / count;
-            if (std::abs(rawData[i].z - mean_z) > threshold) {
-                cleaned[i].z = mean_z;
+            if (std::abs(source[i].z - mean_z) > threshold) {
+                nextCleaned[i].z = mean_z;
                 ++pulled;
             }
         }
 
-        rawData.swap(cleaned);
+        cleanedData.swap(nextCleaned);
         std::cout << "Outlier pull-back: " << pulled << " points (threshold "
             << threshold << ")" << std::endl;
     }

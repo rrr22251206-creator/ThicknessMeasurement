@@ -1,4 +1,4 @@
-﻿/*
+/*
  * 基于波长移相干涉的薄膜厚度测量改良算法
  * 参考论文：《波长移相面形解相算法关键技术研究》- 孙涛 (2019)
  *
@@ -44,20 +44,26 @@ public:
             std::cerr << "Error: Algorithm requires exactly 36 frames based on Chapter 5." << std::endl;
             return -1.0;
         }
+        if (start_wavelength_nm <= 0.0 || tuning_step_nm <= 0.0 || refractive_index <= 0.0) {
+            std::cerr << "Error: Invalid laser wavelength, tuning step, or refractive index." << std::endl;
+            return -1.0;
+        }
 
-        // 1. 加权处理 (Windowing) - 基于第五章
-        // 目的：抑制旁瓣，分离前后表面及多次反射的寄生频率
+        // 1. 加权去直流与加窗处理 (Windowing) - 基于第五章
+        // 使用窗函数加权均值去直流，保证加窗后 DFT 在 f = 0 处直流分量严格归零，
+        // 同时避免非整数周期下算术均值的矩形窗旁瓣泄漏。
         std::vector<double> weighted_data(36);
         double normalize_factor = 0.0;
-
         for (double w : w36) normalize_factor += w;
 
-        double mean = 0.0;
-        for (double v : intensities) mean += v;
-        mean /= static_cast<double>(intensities.size());
+        double weighted_sum = 0.0;
+        for (size_t k = 0; k < 36; ++k) {
+            weighted_sum += intensities[k] * w36[k];
+        }
+        double weighted_mean = weighted_sum / normalize_factor;
 
         for (size_t k = 0; k < 36; ++k) {
-            weighted_data[k] = (intensities[k] - mean) * w36[k] / normalize_factor;
+            weighted_data[k] = (intensities[k] - weighted_mean) * w36[k] / normalize_factor;
         }
 
         // 2. 离散傅里叶变换 (DFT) 提取频谱 - 基于第二章频域描述
@@ -93,10 +99,9 @@ public:
 
         for (int i = -m; i <= m; ++i) {
             int idx = peak_index + i;
-            if (idx >= 0 && idx < (int)power_spectrum.size()) {
-                // 公式 (3-6): Sum((k+i) * G_{k+i}) / Sum(G_{k+i})
-                // 这里 peak_index 就是公式中的 k
-                numerator += (peak_index + i) * power_spectrum[idx];
+            if (idx >= 1 && idx < (int)power_spectrum.size()) {
+                // 公式 (3-6): Sum((k+i) * G_{k+i}) / Sum(G_{k+i})，排除 f = 0 直流格
+                numerator += idx * power_spectrum[idx];
                 denominator += power_spectrum[idx];
             }
         }
@@ -138,8 +143,9 @@ public:
 };
 
 int main() {
-    // 0.5 mm 薄板。步进按目标周期数反推，使 36 帧内约有 4 个干涉周期，
-    // 主峰落在第 4 个频率分辨率上，与直流分开。
+    // 0.5 mm 薄板仿真自测：步进按目标周期数反推，使 36 帧内约有 4 个干涉周期，
+    // 主峰落在第 4 个频率分辨率上，与直流主瓣分开。
+    // 注：实际工程测量时真实厚度未知，需根据预计厚度范围与激光器无跳模调谐能力设定固定 step。
     double lambda0 = 632.8;      // 中心波长 (nm)
     double n = 1.5;              // 折射率
     double true_thickness = 500000.0; // 真实厚度 0.5 mm = 500,000 nm
