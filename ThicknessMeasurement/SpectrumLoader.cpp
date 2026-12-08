@@ -1,4 +1,5 @@
 ﻿#include "SpectrumLoader.h"
+#include <cctype>
 #include <fstream>
 #include <sstream>
 #include <iostream>
@@ -25,7 +26,8 @@ bool SpectrumLoader::load(
             continue;
 
         // 跳过非数字开头的行（标题 / header）
-        if (!(isdigit(line[0]) || line[0] == '.' || line[0] == '-'))
+        unsigned char head = static_cast<unsigned char>(line[0]);
+        if (!(std::isdigit(head) || line[0] == '.' || line[0] == '-'))
             continue;
 
         for (char& c : line)
@@ -36,7 +38,9 @@ bool SpectrumLoader::load(
         if (!(ss >> wl >> I))
             continue;
 
-        // 统一：内部单位 = nm
+        // 内部单位 = nm。wavelengthInNm 为 false 时，输入按 μm 读入。
+        if (!wavelengthInNm)
+            wl *= 1000.0;
         lambda.push_back(wl);
         intensity.push_back(I);
     }

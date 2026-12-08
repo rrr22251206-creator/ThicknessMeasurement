@@ -131,31 +131,20 @@ int main() {
         print_row(opd2, "Signal B");
 
         cout << endl << string(60, '-') << endl;
-        cout << "Auto-Interpretation (Assuming mixed High-n & Low-n layers):" << endl;
+        cout << "[CALIBRATION] Optional reference only. Not applied to the OPD or the table above." << endl;
+        cout << "  Polymer offset +11.4 um, Silicon offset +3.6 um (one reference sample)." << endl;
 
-        // ================= 标定参数 (Calibration) =================
-        // 现象：强信号(硅)会把弱信号(聚合物)的 OPD 拉低约 11.4 um
-        // 现象：系统整体可能存在约 3.6 um 的固定光程偏差
-        // ---------------------------------------------------------
-        // 策略：针对不同材料层施加补偿
-        // Polymer: 目标 330，实测 318.6 -> 补偿 +11.4
-        // Silicon: 目标 814，实测 810.4 -> 补偿 +3.6
-        // =========================================================
-
-        double offset_poly = 11.4;
-        double offset_si = 3.6;
-
-        // 计算补偿后的厚度
+        const double offset_poly = 11.4;
+        const double offset_si = 3.6;
         double d_poly_final = (opd1 + offset_poly) / (2.0 * 1.5);
         double d_si_final = (opd2 + offset_si) / (2.0 * 3.7);
+        cout << "  Reference scenario 1: Polymer " << fixed << setprecision(2) << d_poly_final
+            << " um + Silicon " << d_si_final << " um" << endl;
 
-        cout << "  > Scenario 1: Polymer (" << fixed << setprecision(2) << d_poly_final
-            << " um) + Silicon (" << d_si_final << " um)" << endl;
-
-        // 反向组合 (一般硅在底部，Polymer在顶部，所以 Scenario 1 通常是正解)
         double d_si_2 = (opd1 + offset_si) / (2.0 * 3.7);
         double d_poly_2 = (opd2 + offset_poly) / (2.0 * 1.5);
-        cout << "  > Scenario 2: Silicon (" << d_si_2 << " um) + Polymer (" << d_poly_2 << " um)" << endl;
+        cout << "  Reference scenario 2: Silicon " << d_si_2
+            << " um + Polymer " << d_poly_2 << " um" << endl;
 
     }
     else if (!peaks.empty()) {

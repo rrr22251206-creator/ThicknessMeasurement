@@ -81,6 +81,9 @@ static double computePower(
         sum_ss += s * s;
     }
 
+    if (sum_cc <= 1e-9 || sum_ss <= 1e-9)
+        return 0.0;
+
     return (sum_c * sum_c) / sum_cc + (sum_s * sum_s) / sum_ss;
 }
 

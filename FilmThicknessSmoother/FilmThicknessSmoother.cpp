@@ -32,15 +32,20 @@ public:
         double val;
         std::vector<double> buffer;
         while (file >> val) {
-            // 简单的过滤：忽略异常值
-            // 在实际工程中，可以根据坐标范围过滤
-            if (buffer.empty() && val > 200) continue; // 假设X坐标不会超过200
-
             buffer.push_back(val);
             if (buffer.size() == 3) {
                 rawData.push_back({ buffer[0], buffer[1], buffer[2] });
                 buffer.clear();
             }
+        }
+        if (!buffer.empty()) {
+            std::cerr << "Error: trailing numbers are not a complete XYZ point in "
+                << filename << std::endl;
+            return false;
+        }
+        if (rawData.empty()) {
+            std::cerr << "Error: no points in " << filename << std::endl;
+            return false;
         }
         std::cout << "Loaded " << rawData.size() << " points." << std::endl;
         return true;
@@ -86,6 +91,10 @@ public:
     // 3. 导出数据 (CSV格式，方便用Excel查看曲线)
     void saveToCSV(const std::string& filename) {
         std::ofstream file(filename);
+        if (!file.is_open()) {
+            std::cerr << "Error: Cannot write " << filename << std::endl;
+            return;
+        }
         file << "X,Y,Original_Z,Smoothed_Z\n";
         file << std::fixed << std::setprecision(3);
 
@@ -98,11 +107,42 @@ public:
         std::cout << "Data saved to " << filename << std::endl;
     }
 
-    // 简单的优化：剔除离群点 (Outlier Removal)
-    // 如果某点与邻居的平均值差异过大，则将其拉回
+    // 邻域平均偏差超过 threshold 时，把该点 Z 拉回邻域平均。
+    // 半径按当前数据的 X 间距（约 20）覆盖一圈邻居。
     void removeOutliers(double threshold = 1.0) {
-        // 此处逻辑与平滑类似，但在平滑前执行，用于去除极端的测量错误
-        // 为保持代码简洁，这里主要依赖高斯平滑本身对噪声的抑制能力
+        if (rawData.size() < 3)
+            return;
+
+        const double radius = 25.0;
+        const double radius_sq = radius * radius;
+        std::vector<Point3D> cleaned = rawData;
+        int pulled = 0;
+
+        for (size_t i = 0; i < rawData.size(); ++i) {
+            double sum_z = 0.0;
+            int count = 0;
+            for (size_t j = 0; j < rawData.size(); ++j) {
+                if (i == j)
+                    continue;
+                double dx = rawData[i].x - rawData[j].x;
+                double dy = rawData[i].y - rawData[j].y;
+                if (dx * dx + dy * dy <= radius_sq) {
+                    sum_z += rawData[j].z;
+                    ++count;
+                }
+            }
+            if (count == 0)
+                continue;
+            double mean_z = sum_z / count;
+            if (std::abs(rawData[i].z - mean_z) > threshold) {
+                cleaned[i].z = mean_z;
+                ++pulled;
+            }
+        }
+
+        rawData.swap(cleaned);
+        std::cout << "Outlier pull-back: " << pulled << " points (threshold "
+            << threshold << ")" << std::endl;
     }
 };
 
@@ -111,20 +151,15 @@ int main() {
 
     // 假设OCR数据保存为 input.txt
     // 请确保 input.txt 中只包含数字，去除 "Start of PDF" 等文字
-    if (smoother.loadData("input.txt")) {
-
-        // 参数调整建议：
-        // Sigma = 5.0 到 10.0 : 适用于保留较多局部特征
-        // Sigma = 15.0 到 20.0 : 适用于生成非常平滑的曲面
-        // 根据您的数据坐标间距（X间距约20，Y间距约5），建议 Sigma 设为 10.0 左右
-        smoother.applyGaussianSmoothing(10.0);
-
-        smoother.saveToCSV("output.csv");
-    }
-    else {
-        // 如果没有文件，生成一些模拟数据测试
-        std::cout << "Please provide 'input.txt' with your data." << std::endl;
+    if (!smoother.loadData("input.txt")) {
+        std::cerr << "Please provide 'input.txt' with XYZ numbers in groups of three." << std::endl;
+        return 1;
     }
 
+    smoother.removeOutliers(1.0);
+
+    // Sigma = 10：X 间距约 20、Y 间距约 5，各向同性核在两个方向力度不同，先保持这一档。
+    smoother.applyGaussianSmoothing(10.0);
+    smoother.saveToCSV("output.csv");
     return 0;
 }

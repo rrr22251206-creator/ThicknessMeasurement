@@ -92,12 +92,24 @@ std::vector<PeakInfo> findPeaks(const SpectrumData& spectrum, const AnalysisConf
     double max_p = spectrum.power.maxCoeff();
     double threshold = max_p * config.peak_threshold;
 
-    // 1. Local maxima detection
+    // 1. Local maxima detection, then parabolic refinement within one step
     for (int i = 1; i < spectrum.power.size() - 1; ++i) {
         if (spectrum.power(i) > spectrum.power(i - 1) &&
             spectrum.power(i) > spectrum.power(i + 1) &&
             spectrum.power(i) > threshold) {
-            raw_peaks.push_back({ spectrum.z_axis(i), spectrum.power(i) });
+            double p1 = spectrum.power(i - 1);
+            double p2 = spectrum.power(i);
+            double p3 = spectrum.power(i + 1);
+            double denom = p1 - 2.0 * p2 + p3;
+            double z = spectrum.z_axis(i);
+            if (std::abs(denom) > 1e-12) {
+                double delta_bins = (p1 - p3) / (2.0 * denom);
+                if (delta_bins > 0.5) delta_bins = 0.5;
+                if (delta_bins < -0.5) delta_bins = -0.5;
+                double step = spectrum.z_axis(i) - spectrum.z_axis(i - 1);
+                z += delta_bins * step;
+            }
+            raw_peaks.push_back({ z, spectrum.power(i) });
         }
     }
 

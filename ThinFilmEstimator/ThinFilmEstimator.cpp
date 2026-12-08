@@ -50,11 +50,14 @@ public:
         std::vector<double> weighted_data(36);
         double normalize_factor = 0.0;
 
-        // 归一化因子 (论文公式5-20中的分母 2460 是中间最大值，这里做整体归一化)
         for (double w : w36) normalize_factor += w;
 
+        double mean = 0.0;
+        for (double v : intensities) mean += v;
+        mean /= static_cast<double>(intensities.size());
+
         for (size_t k = 0; k < 36; ++k) {
-            weighted_data[k] = intensities[k] * w36[k]; // 加窗
+            weighted_data[k] = (intensities[k] - mean) * w36[k] / normalize_factor;
         }
 
         // 2. 离散傅里叶变换 (DFT) 提取频谱 - 基于第二章频域描述
@@ -135,11 +138,15 @@ public:
 };
 
 int main() {
-    // 模拟参数设置
-    double lambda0 = 632.8;      // 中心波长 (nm)，参考 TLB-6804 激光器
-    double step = 0.0033;        // 单步波长调谐 (nm)
-    double n = 1.5;              // 折射率 (K9玻璃)
-    double true_thickness = 500000.0; // 真实厚度 0.5mm = 500,000nm (薄板)
+    // 0.5 mm 薄板。步进按目标周期数反推，使 36 帧内约有 4 个干涉周期，
+    // 主峰落在第 4 个频率分辨率上，与直流分开。
+    double lambda0 = 632.8;      // 中心波长 (nm)
+    double n = 1.5;              // 折射率
+    double true_thickness = 500000.0; // 真实厚度 0.5 mm = 500,000 nm
+    const int frames = 36;
+    const double target_cycles = 4.0;
+    double step = (target_cycles * lambda0 * lambda0) /
+        (2.0 * n * true_thickness * frames);
 
     ThinFilmEstimator estimator(lambda0, step, n);
 
@@ -159,7 +166,7 @@ int main() {
         double phase = initial_phase + k * delta_phi_step;
         // 模拟：直流分量100，调制度0.8，加入正弦信号
         // 实际中可能包含多表面反射，此处模拟主厚度频率信号
-        double noise = (rand() % 100) / 1000.0; // 简单噪声
+        double noise = 0.05 * std::sin(0.7 * k);
         simulated_intensities[k] = 100.0 * (1.0 + 0.8 * cos(phase)) + noise;
     }
 
@@ -172,11 +179,16 @@ int main() {
     std::cout << "测量厚度: " << measured_thickness / 1000.0 << " um" << std::endl;
 
     double error = std::abs(measured_thickness - true_thickness);
+    const double error_limit_nm = 1000.0; // 1 um
     std::cout << "误差: " << error << " nm" << std::endl;
+    std::cout << "误差阈值: " << error_limit_nm << " nm" << std::endl;
     std::cout << "------------------------------------------------" << std::endl;
-    std::cout << "算法优势分析：" << std::endl;
-    std::cout << "1. 使用论文特定的36步窗函数，有效去除了多表面反射的高次谐波干扰。" << std::endl;
-    std::cout << "2. 结合重心法校正，突破了DFT分辨率限制，实现了纳米级精度。" << std::endl;
 
+    if (error > error_limit_nm) {
+        std::cerr << "未通过: 误差超过 " << error_limit_nm << " nm" << std::endl;
+        return 1;
+    }
+
+    std::cout << "通过: 误差在 " << error_limit_nm << " nm 以内" << std::endl;
     return 0;
 }

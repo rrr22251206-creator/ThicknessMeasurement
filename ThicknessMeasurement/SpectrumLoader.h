@@ -19,7 +19,7 @@ public:
      * @param filename 文件路径
      * @param lambda 输出波长数组（单位：nm）
      * @param intensity 输出强度数组
-     * @param wavelengthInNm 输入是否为 nm（默认 true）
+     * @param wavelengthInNm 输入是否为 nm（默认 true）。false 表示输入为 μm，读入后换算成 nm
      * @return 是否成功
      */
     static bool load(
