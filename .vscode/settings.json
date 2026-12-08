@@ -1,0 +1,9 @@
+{
+  "files.encoding": "utf8",
+  "clangd.fallbackFlags": [
+    "-std=c++20",
+    "-D_USE_MATH_DEFINES",
+    "-I../third_party/eigen-5.0.0",
+    "-Ithird_party/eigen-5.0.0"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "configurations": [
+    {
+      "name": "Win32-MinGW",
+      "includePath": [
+        "${workspaceFolder}/**",
+        "${workspaceFolder}/third_party/eigen-5.0.0"
+      ],
+      "defines": [
+        "_DEBUG",
+        "UNICODE",
+        "_UNICODE",
+        "_USE_MATH_DEFINES"
+      ],
+      "compilerPath": "${env:LOCALAPPDATA}/Programs/winlibs/mingw64/bin/g++.exe",
+      "cStandard": "c17",
+      "cppStandard": "c++20",
+      "intelliSenseMode": "windows-gcc-x64"
+    }
+  ],
+  "version": 4
+}

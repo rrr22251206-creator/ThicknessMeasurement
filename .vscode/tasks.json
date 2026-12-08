@@ -1,0 +1,149 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Build (Debug): LSPThicknessCalc",
+      "type": "process",
+      "command": "${env:LOCALAPPDATA}\\Programs\\winlibs\\mingw64\\bin\\g++.exe",
+      "args": [
+        "-std=c++20",
+        "-g",
+        "-O0",
+        "-static",
+        "-finput-charset=UTF-8",
+        "-fexec-charset=UTF-8",
+        "LSPThicknessCalc.cpp",
+        "-o",
+        "LSPThicknessCalc.exe"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/LSPThicknessCalc",
+        "env": {
+          "PATH": "${env:LOCALAPPDATA}\\Programs\\winlibs\\mingw64\\bin;${env:PATH}"
+        }
+      },
+      "problemMatcher": ["$gcc"],
+      "group": "build",
+      "detail": "使用 g++ 编译调试版 LSPThicknessCalc.exe (-g -O0)"
+    },
+    {
+      "label": "Build (Debug): ThicknessMeasurement",
+      "type": "process",
+      "command": "${env:LOCALAPPDATA}\\Programs\\winlibs\\mingw64\\bin\\g++.exe",
+      "args": [
+        "-std=c++20",
+        "-g",
+        "-O0",
+        "-static",
+        "-finput-charset=UTF-8",
+        "-fexec-charset=UTF-8",
+        "-I${workspaceFolder}/third_party/eigen-5.0.0",
+        "simple_test.cpp",
+        "SpectrumLoader.cpp",
+        "ThicknessMeasurement.cpp",
+        "-o",
+        "ThicknessMeasurement.exe"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/ThicknessMeasurement",
+        "env": {
+          "PATH": "${env:LOCALAPPDATA}\\Programs\\winlibs\\mingw64\\bin;${env:PATH}"
+        }
+      },
+      "problemMatcher": ["$gcc"],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "detail": "使用 g++ + Eigen 编译调试版 ThicknessMeasurement.exe (-g -O0)"
+    },
+    {
+      "label": "Build (Debug): filmthickness",
+      "type": "process",
+      "command": "${env:LOCALAPPDATA}\\Programs\\winlibs\\mingw64\\bin\\g++.exe",
+      "args": [
+        "-std=c++20",
+        "-g",
+        "-O0",
+        "-static",
+        "-finput-charset=UTF-8",
+        "-fexec-charset=UTF-8",
+        "FilmThickness.cpp",
+        "test_sim.cpp",
+        "-o",
+        "filmthickness.exe"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/filmthickness",
+        "env": {
+          "PATH": "${env:LOCALAPPDATA}\\Programs\\winlibs\\mingw64\\bin;${env:PATH}"
+        }
+      },
+      "problemMatcher": ["$gcc"],
+      "group": "build",
+      "detail": "使用 g++ 编译调试版 filmthickness.exe (-g -O0)"
+    },
+    {
+      "label": "Build (Debug): FilmThicknessSmoother",
+      "type": "process",
+      "command": "${env:LOCALAPPDATA}\\Programs\\winlibs\\mingw64\\bin\\g++.exe",
+      "args": [
+        "-std=c++20",
+        "-g",
+        "-O0",
+        "-static",
+        "-finput-charset=UTF-8",
+        "-fexec-charset=UTF-8",
+        "FilmThicknessSmoother.cpp",
+        "-o",
+        "FilmThicknessSmoother.exe"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/FilmThicknessSmoother",
+        "env": {
+          "PATH": "${env:LOCALAPPDATA}\\Programs\\winlibs\\mingw64\\bin;${env:PATH}"
+        }
+      },
+      "problemMatcher": ["$gcc"],
+      "group": "build",
+      "detail": "使用 g++ 编译调试版 FilmThicknessSmoother.exe (-g -O0)"
+    },
+    {
+      "label": "Build (Debug): ThinFilmEstimator",
+      "type": "process",
+      "command": "${env:LOCALAPPDATA}\\Programs\\winlibs\\mingw64\\bin\\g++.exe",
+      "args": [
+        "-std=c++20",
+        "-g",
+        "-O0",
+        "-static",
+        "-finput-charset=UTF-8",
+        "-fexec-charset=UTF-8",
+        "ThinFilmEstimator.cpp",
+        "-o",
+        "ThinFilmEstimator.exe"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/ThinFilmEstimator",
+        "env": {
+          "PATH": "${env:LOCALAPPDATA}\\Programs\\winlibs\\mingw64\\bin;${env:PATH}"
+        }
+      },
+      "problemMatcher": ["$gcc"],
+      "group": "build",
+      "detail": "使用 g++ 编译调试版 ThinFilmEstimator.exe (-g -O0)"
+    },
+    {
+      "label": "Build All (Debug)",
+      "dependsOn": [
+        "Build (Debug): LSPThicknessCalc",
+        "Build (Debug): ThicknessMeasurement",
+        "Build (Debug): filmthickness",
+        "Build (Debug): FilmThicknessSmoother",
+        "Build (Debug): ThinFilmEstimator"
+      ],
+      "group": "build",
+      "detail": "一键编译全部 5 个项目的调试版本"
+    }
+  ]
+}

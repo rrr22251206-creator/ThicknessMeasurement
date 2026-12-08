@@ -1,0 +1,135 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug: LSPThicknessCalc",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/LSPThicknessCalc/LSPThicknessCalc.exe",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}/LSPThicknessCalc",
+      "environment": [
+        {
+          "name": "PATH",
+          "value": "${env:LOCALAPPDATA}\\Programs\\winlibs\\mingw64\\bin;${env:PATH}"
+        }
+      ],
+      "externalConsole": true,
+      "MIMode": "gdb",
+      "miDebuggerPath": "${env:LOCALAPPDATA}\\Programs\\winlibs\\mingw64\\bin\\gdb.exe",
+      "setupCommands": [
+        {
+          "description": "为 gdb 启用整齐打印 (Pretty Printing)",
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        }
+      ],
+      "preLaunchTask": "Build (Debug): LSPThicknessCalc"
+    },
+    {
+      "name": "Debug: ThicknessMeasurement",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/ThicknessMeasurement/ThicknessMeasurement.exe",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}/ThicknessMeasurement",
+      "environment": [
+        {
+          "name": "PATH",
+          "value": "${env:LOCALAPPDATA}\\Programs\\winlibs\\mingw64\\bin;${env:PATH}"
+        }
+      ],
+      "externalConsole": true,
+      "MIMode": "gdb",
+      "miDebuggerPath": "${env:LOCALAPPDATA}\\Programs\\winlibs\\mingw64\\bin\\gdb.exe",
+      "setupCommands": [
+        {
+          "description": "为 gdb 启用整齐打印 (Pretty Printing)",
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        }
+      ],
+      "preLaunchTask": "Build (Debug): ThicknessMeasurement"
+    },
+    {
+      "name": "Debug: filmthickness",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/filmthickness/filmthickness.exe",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}/filmthickness",
+      "environment": [
+        {
+          "name": "PATH",
+          "value": "${env:LOCALAPPDATA}\\Programs\\winlibs\\mingw64\\bin;${env:PATH}"
+        }
+      ],
+      "externalConsole": false,
+      "MIMode": "gdb",
+      "miDebuggerPath": "${env:LOCALAPPDATA}\\Programs\\winlibs\\mingw64\\bin\\gdb.exe",
+      "setupCommands": [
+        {
+          "description": "为 gdb 启用整齐打印 (Pretty Printing)",
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        }
+      ],
+      "preLaunchTask": "Build (Debug): filmthickness"
+    },
+    {
+      "name": "Debug: FilmThicknessSmoother",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/FilmThicknessSmoother/FilmThicknessSmoother.exe",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}/FilmThicknessSmoother",
+      "environment": [
+        {
+          "name": "PATH",
+          "value": "${env:LOCALAPPDATA}\\Programs\\winlibs\\mingw64\\bin;${env:PATH}"
+        }
+      ],
+      "externalConsole": false,
+      "MIMode": "gdb",
+      "miDebuggerPath": "${env:LOCALAPPDATA}\\Programs\\winlibs\\mingw64\\bin\\gdb.exe",
+      "setupCommands": [
+        {
+          "description": "为 gdb 启用整齐打印 (Pretty Printing)",
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        }
+      ],
+      "preLaunchTask": "Build (Debug): FilmThicknessSmoother"
+    },
+    {
+      "name": "Debug: ThinFilmEstimator",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/ThinFilmEstimator/ThinFilmEstimator.exe",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}/ThinFilmEstimator",
+      "environment": [
+        {
+          "name": "PATH",
+          "value": "${env:LOCALAPPDATA}\\Programs\\winlibs\\mingw64\\bin;${env:PATH}"
+        }
+      ],
+      "externalConsole": false,
+      "MIMode": "gdb",
+      "miDebuggerPath": "${env:LOCALAPPDATA}\\Programs\\winlibs\\mingw64\\bin\\gdb.exe",
+      "setupCommands": [
+        {
+          "description": "为 gdb 启用整齐打印 (Pretty Printing)",
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        }
+      ],
+      "preLaunchTask": "Build (Debug): ThinFilmEstimator"
+    }
+  ]
+}
